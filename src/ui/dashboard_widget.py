@@ -3,6 +3,8 @@ from __future__ import annotations
 import traceback
 from pathlib import Path
 
+from src.reports.paths import export_stem
+
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import (
     QHeaderView,
@@ -190,10 +192,11 @@ class DashboardWidget(QWidget):
             return
 
         try:
-            output_dir = Path("data/reports") / self.current_ticker
+            stem = export_stem(self.current_ticker)
+            output_dir = Path("data/reports") / stem
             builder = ReportBuilder(chart_dir=output_dir / "charts")
             report = builder.build(self._company, [])
-            pdf_path = generate_pdf(report, output_dir / f"{self.current_ticker}_report.pdf")
+            pdf_path = generate_pdf(report, output_dir / f"{stem}_report.pdf")
             msg_text = "Report saved to:\n" + str(pdf_path.resolve())
             QMessageBox.information(self, "Export Successful", msg_text)
         except Exception as exc:

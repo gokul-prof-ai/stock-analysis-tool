@@ -178,7 +178,8 @@ class TechnicalChartGenerator:
         if histogram_x:
             macd_axis.bar(histogram_x, histogram_y, color="#9e9e9e", width=0.6, label="Histogram")
 
-        macd_axis.legend(loc="upper left")
+        if macd_axis.has_data():
+            macd_axis.legend(loc="upper left")
         macd_axis.set_title("MACD")
 
         self._format_x_axis(macd_axis)

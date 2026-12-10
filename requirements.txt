@@ -10,6 +10,7 @@ beautifulsoup4
 pdfplumber
 PyMuPDF
 openpyxl
+xlrd
 python-docx
 reportlab
 apify-client

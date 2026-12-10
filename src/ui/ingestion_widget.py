@@ -25,6 +25,8 @@ class IngestionWidget(QWidget):
     """Landing page: Mode A online fetch with live suggestions, Mode B file upload."""
 
     analysis_requested = Signal(str)
+    import_started = Signal()
+    import_failed = Signal()
 
     def __init__(self) -> None:
         super().__init__()
@@ -134,10 +136,20 @@ class IngestionWidget(QWidget):
         if len(query) < 2:
             return
 
+        if self._search_worker is not None:
+            return
+
         self._search_worker = SearchWorker(query)
         self._search_worker.results_ready.connect(self._show_suggestions)
         self._search_worker.search_failed.connect(self._hide_suggestions)
+        self._search_worker.finished.connect(self._search_finished)
         self._search_worker.start()
+
+    def _search_finished(self) -> None:
+        query = self._search_worker.query
+        self._search_worker = None
+        if self.ticker_input.isEnabled() and not self._selected_slug and query != self.ticker_input.text().strip():
+            self._debounce.start()
 
     def _hide_suggestions(self, _message: str = "") -> None:
         self.suggestion_list.setVisible(False)
@@ -145,7 +157,8 @@ class IngestionWidget(QWidget):
     def _show_suggestions(self, results: list) -> None:
         self.suggestion_list.clear()
 
-        if not results:
+        if (not results or not self.ticker_input.isEnabled() or self._selected_slug
+                or self._search_worker.query != self.ticker_input.text().strip()):
             self.suggestion_list.setVisible(False)
             return
 
@@ -189,6 +202,7 @@ class IngestionWidget(QWidget):
             self._start_worker(ticker=None, file_path=path)
 
     def _start_worker(self, ticker: str | None, file_path: str | None) -> None:
+        self.import_started.emit()
         self._set_ui_loading(True)
         self.status_label.setText("Processing data... Please wait.")
 
@@ -204,6 +218,7 @@ class IngestionWidget(QWidget):
 
     def _on_error(self, error_msg: str) -> None:
         self._set_ui_loading(False)
+        self.import_failed.emit()
         self.status_label.setText(f"Error: {error_msg}")
         error_text = "Failed to process data:\n\n" + error_msg
         QMessageBox.critical(self, "Ingestion Error", error_text)

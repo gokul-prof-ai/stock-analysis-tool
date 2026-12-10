@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from pathlib import Path
+from xml.sax.saxutils import escape
 
 from reportlab.lib import colors
 from reportlab.lib.pagesizes import A4
@@ -33,8 +34,8 @@ def generate_pdf(
         styles = getSampleStyleSheet()
         story = []
 
-        story.append(Paragraph(f"Stock Analysis Report: {report.company_name or report.ticker or 'Company'}", styles["Title"]))
-        story.append(Paragraph(f"Ticker: {report.ticker or 'N/A'} | Status: {report.status}", styles["Normal"]))
+        story.append(Paragraph(f"Stock Analysis Report: {escape(report.company_name or report.ticker or 'Company')}", styles["Title"]))
+        story.append(Paragraph(f"Ticker: {escape(report.ticker or 'N/A')} | Status: {report.status}", styles["Normal"]))
         story.append(Paragraph(f"Generated at: {report.generated_at.isoformat(timespec='seconds')}", styles["Normal"]))
         story.append(Spacer(1, 8 * mm))
 
@@ -42,20 +43,20 @@ def generate_pdf(
         bullet_style = styles["List Bullet"] if "List Bullet" in styles else styles["BodyText"]
 
         for item in report.executive_summary:
-            story.append(Paragraph(item, bullet_style))
+            story.append(Paragraph(escape(item), bullet_style))
 
         story.append(Spacer(1, 4 * mm))
 
         for section in report.sections:
-            story.append(Paragraph(section.title, styles["Heading2"]))
-            story.append(Paragraph(section.summary, styles["BodyText"]))
+            story.append(Paragraph(escape(section.title), styles["Heading2"]))
+            story.append(Paragraph(escape(section.summary), styles["BodyText"]))
 
             for bullet in section.bullets:
-                story.append(Paragraph(bullet, bullet_style))
+                story.append(Paragraph(escape(bullet), bullet_style))
 
             for table in section.tables:
                 story.append(Spacer(1, 2 * mm))
-                story.append(Paragraph(table.title, styles["Heading3"]))
+                story.append(Paragraph(escape(table.title), styles["Heading3"]))
                 story.append(_build_table(table))
 
             story.append(Spacer(1, 4 * mm))
@@ -69,7 +70,7 @@ def generate_pdf(
                 if not image_path.exists():
                     continue
 
-                story.append(Paragraph(name.replace("_", " ").title(), styles["Heading3"]))
+                story.append(Paragraph(escape(name.replace("_", " ").title()), styles["Heading3"]))
                 story.append(Image(str(image_path), width=170 * mm, height=100 * mm))
                 story.append(Spacer(1, 3 * mm))
 
@@ -77,7 +78,7 @@ def generate_pdf(
             story.append(Paragraph("Assumptions & Data Notes", styles["Heading2"]))
 
             for assumption in report.assumptions:
-                story.append(Paragraph(assumption, bullet_style))
+                story.append(Paragraph(escape(assumption), bullet_style))
 
         if include_checklist and report.checklist:
             story.append(Paragraph("227-Point Checklist Appendix", styles["Heading2"]))

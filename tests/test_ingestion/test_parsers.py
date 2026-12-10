@@ -1,6 +1,6 @@
 import json
 
-import fitz
+import pymupdf
 import pandas as pd
 
 from src.ingestion.excel_parser import ExcelParser
@@ -115,9 +115,9 @@ def test_pdf_parser_and_normalizer(tmp_path):
         "pnl,2023,Revenue,200\n"
     )
 
-    doc = fitz.open()
+    doc = pymupdf.open()
     page = doc.new_page()
-    page.insert_textbox(fitz.Rect(72, 72, 540, 720), text, fontsize=10)
+    page.insert_textbox(pymupdf.Rect(72, 72, 540, 720), text, fontsize=10)
     doc.save(str(path))
     doc.close()
 

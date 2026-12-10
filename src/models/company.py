@@ -15,10 +15,12 @@ class CompanyProfile(BaseModel):
     sector: Optional[str] = None
     industry: Optional[str] = None
 
-    @field_validator("ticker", "name", "sector", "industry")
+    @field_validator("ticker", "name", "sector", "industry", mode="before")
     @classmethod
     def _strip_text(cls, value: Optional[str]) -> Optional[str]:
         if value is None:
             return None
+        if not isinstance(value, str):
+            return value
         cleaned = " ".join(str(value).split())
         return cleaned or None

@@ -13,3 +13,8 @@ Thumbs.db
 .idea/
 .vscode/
 *.log
+
+# Local analysis outputs
+/data/*.db*
+/data/charts/
+/data/reports/

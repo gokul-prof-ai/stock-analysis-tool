@@ -125,6 +125,7 @@ def test_report_builder(tmp_path):
 def test_pdf_and_docx_generation(tmp_path):
     report = _build_report(tmp_path)
 
+    report.company_name = "Industries <Research & Development>"
     pdf_path = generate_pdf(report, tmp_path / "report.pdf", include_checklist=False)
     docx_path = generate_docx(report, tmp_path / "report.docx", include_checklist=False)
 

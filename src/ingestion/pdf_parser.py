@@ -92,10 +92,10 @@ class PDFParser(DataSource):
         return tables, "\n".join(text_pages)
 
     def _extract_with_fitz(self, path: Path) -> tuple[list[ParsedTable], str]:
-        import fitz
+        import pymupdf
 
         text_pages: list[str] = []
-        document = fitz.open(str(path))
+        document = pymupdf.open(str(path))
 
         try:
             for page in document:

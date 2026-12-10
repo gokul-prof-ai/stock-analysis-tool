@@ -3,6 +3,8 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 
+from src.reports.paths import export_stem
+
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QFont
 from PySide6.QtWidgets import (
@@ -170,7 +172,22 @@ class MainWindow(QMainWindow):
 
         root.addLayout(body, stretch=1)
 
+        self.ingestion_page.import_started.connect(lambda: self._enable_imports(False))
+        self.ingestion_page.import_failed.connect(lambda: self._enable_imports(True))
         self.ingestion_page.analysis_requested.connect(self._load_company)
+
+    def closeEvent(self, event) -> None:
+        workers = (self._analysis_worker, self._ingestion_worker,
+                   self.ingestion_page.worker, self.ingestion_page._search_worker)
+        if any(worker and worker.isRunning() for worker in workers):
+            self.status_label.setText("A task is running. Close the window when it finishes.")
+            event.ignore()
+            return
+        super().closeEvent(event)
+
+    def _enable_imports(self, enabled: bool) -> None:
+        for widget in (self.search_input, self.toolbar_fetch_btn, self.toolbar_upload_btn, self.ingestion_page):
+            widget.setEnabled(enabled)
 
     def _toolbar_fetch(self) -> None:
         text = self.search_input.text().strip()
@@ -192,6 +209,7 @@ class MainWindow(QMainWindow):
             self._start_ingestion(ticker=None, file_path=path)
 
     def _start_ingestion(self, ticker: str | None, file_path: str | None) -> None:
+        self._enable_imports(False)
         self.status_label.setText("Ingesting data...")
         self._ingestion_worker = IngestionWorker(ticker, file_path)
         self._ingestion_worker.finished.connect(self._load_company)
@@ -199,11 +217,13 @@ class MainWindow(QMainWindow):
         self._ingestion_worker.start()
 
     def _ingestion_error(self, message: str) -> None:
+        self._enable_imports(True)
         self.status_label.setText(f"Ingestion failed: {message}")
         error_text = "Failed to process data:\n\n" + message
         QMessageBox.critical(self, "Ingestion Error", error_text)
 
     def _load_company(self, ticker: str) -> None:
+        self._enable_imports(False)
         self.status_label.setText(f"Computing analysis for {ticker}...")
         self._analysis_worker = AnalysisWorker(ticker)
         self._analysis_worker.done.connect(self._on_bundle)
@@ -211,10 +231,12 @@ class MainWindow(QMainWindow):
         self._analysis_worker.start()
 
     def _analysis_error(self, message: str) -> None:
+        self._enable_imports(True)
         self.status_label.setText(f"Analysis failed: {message}")
         QMessageBox.critical(self, "Analysis Error", message)
 
     def _on_bundle(self, bundle) -> None:
+        self._enable_imports(True)
         self._bundle = bundle
 
         for page in [
@@ -299,12 +321,13 @@ class MainWindow(QMainWindow):
             from src.reports.pdf_generator import generate_pdf
             from src.reports.report_builder import ReportBuilder
 
-            output_dir = Path("data/reports") / ticker
+            stem = export_stem(ticker)
+            output_dir = Path("data/reports") / stem
             builder = ReportBuilder(chart_dir=output_dir / "charts")
             report = builder.build(self._bundle.company, [])
 
-            pdf_path = generate_pdf(report, output_dir / f"{ticker}_analysis_report.pdf")
-            docx_path = generate_docx(report, output_dir / f"{ticker}_analysis_report.docx")
+            pdf_path = generate_pdf(report, output_dir / f"{stem}_analysis_report.pdf")
+            docx_path = generate_docx(report, output_dir / f"{stem}_analysis_report.docx")
 
             self.status_label.setText(f"Report exported for {ticker}")
             QMessageBox.information(

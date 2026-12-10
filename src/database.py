@@ -166,6 +166,8 @@ def store_normalized(
     data: NormalizedCompany,
     source: str,
     source_file: Optional[str] = None,
+    *,
+    file_hash: Optional[str] = None,
 ) -> int:
     """Persist normalized company data, replacing existing company datasets."""
     try:
@@ -242,9 +244,11 @@ def store_normalized(
             )
 
             conn.execute(
-                "DELETE FROM ratios WHERE company_id = ? AND ratio_name LIKE 'src:%'",
+                "DELETE FROM ratios WHERE company_id = ?",
                 (company_id,),
             )
+
+            conn.execute("DELETE FROM forensic_scores WHERE company_id = ?", (company_id,))
 
             source_ratios = getattr(data, "source_ratios", {}) or {}
             ratio_rows = [
@@ -259,6 +263,8 @@ def store_normalized(
                     ratio_rows,
                 )
 
+            if source_file is not None and file_hash is not None:
+                _insert_upload(conn, company_id, source_file, Path(source_file).suffix.lstrip(".").lower(), file_hash, "success")
             return company_id
     except sqlite3.Error as exc:
         raise DatabaseError("Failed to store normalized company data") from exc
@@ -278,14 +284,18 @@ def record_uploaded_file(
 
     try:
         with transaction(conn):
-            cursor = conn.execute(
-                """
-                INSERT INTO uploaded_files
-                    (company_id, filename, file_type, file_hash, parse_status)
-                VALUES (?, ?, ?, ?, ?)
-                """,
-                (company_id, filename, file_type, file_hash, parse_status),
-            )
-            return int(cursor.lastrowid or 0)
+            return _insert_upload(conn, company_id, filename, file_type, file_hash, parse_status)
     except sqlite3.Error as exc:
         raise DatabaseError("Failed to record uploaded file") from exc
+
+
+def _insert_upload(conn, company_id, filename, file_type, file_hash, parse_status) -> int:
+    cursor = conn.execute(
+        """
+        INSERT INTO uploaded_files
+            (company_id, filename, file_type, file_hash, parse_status)
+        VALUES (?, ?, ?, ?, ?)
+        """,
+        (company_id, filename, file_type, file_hash, parse_status),
+    )
+    return int(cursor.lastrowid or 0)
