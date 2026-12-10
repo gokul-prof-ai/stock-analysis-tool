@@ -28,7 +28,7 @@ class RatioRepository:
 
     def load_normalized_company(self, ticker: str) -> NormalizedCompany:
         company_row = self._conn.execute(
-            "SELECT id, ticker, name, sector, industry FROM companies WHERE ticker = ?",
+            "SELECT id, ticker, name, sector, industry, source FROM companies WHERE ticker = ?",
             (ticker,),
         ).fetchone()
 
@@ -116,6 +116,7 @@ class RatioRepository:
             source_ratios.setdefault(row["ratio_name"][4:], {})[row["fiscal_year"]] = row["value"]
 
         return NormalizedCompany(
+            source=company_row["source"],
             company=CompanyProfile(
                 ticker=company_row["ticker"],
                 name=company_row["name"],

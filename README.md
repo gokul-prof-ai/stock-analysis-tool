@@ -12,7 +12,7 @@ py -3.12 -m venv .venv
 .\.venv\Scripts\python main.py --gui
 ```
 
-For an offline walkthrough, choose **Upload Local Report**, select `tests/fixtures/full_sample.json`, and wait for the summary. Use the navigation buttons to inspect the analysis and **Export PDF / DOCX** to save both reports under `data/reports/`. The fixture contains synthetic data.
+For an offline walkthrough, choose **Import a financial report**, select `tests/fixtures/full_sample.json`, and wait for the summary. Use the navigation buttons to inspect the analysis and **Export PDF / DOCX** to save both reports under `data/reports/`. The fixture contains synthetic data.
 
 ## Command-line import
 
@@ -22,6 +22,8 @@ For an offline walkthrough, choose **Upload Local Report**, select `tests/fixtur
 ```
 
 The CLI prints the stored ticker and row counts. Local imports support JSON, CSV, XLS, XLSX and text-based financial PDFs. See the sample JSON for financial statement, price and shareholding fields. Online imports depend on Screener.in and price-history availability. Some indicators require multiple reporting periods or a longer price history.
+
+Online searches use the standalone company page on Screener. The financial snapshot shows annual statement amounts in ₹ crore. Sales growth and trailing-twelve-month values are separate from annual sales. Re-fetch companies imported by an older version to refresh their year-end balance sheets, then export any reports you want to update.
 
 ## Storage and configuration
 

@@ -62,11 +62,11 @@ class MainWindow(QMainWindow):
         toolbar = QWidget()
         toolbar.setObjectName("Toolbar")
         toolbar_layout = QVBoxLayout(toolbar)
-        toolbar_layout.setContentsMargins(10, 8, 10, 6)
+        toolbar_layout.setContentsMargins(24, 12, 24, 10)
         toolbar_layout.setSpacing(6)
 
         top_row = QHBoxLayout()
-        logo = QLabel("◧ SAT v2.0")
+        logo = QLabel("Stock Analysis")
         logo.setObjectName("LogoLabel")
         top_row.addWidget(logo)
 
@@ -78,7 +78,7 @@ class MainWindow(QMainWindow):
         self.search_input.returnPressed.connect(self._toolbar_fetch)
         top_row.addWidget(self.search_input)
 
-        self.toolbar_fetch_btn = QPushButton("Fetch")
+        self.toolbar_fetch_btn = QPushButton("Analyze")
         self.toolbar_fetch_btn.setObjectName("FetchButton")
         self.toolbar_fetch_btn.clicked.connect(self._toolbar_fetch)
         top_row.addWidget(self.toolbar_fetch_btn)
@@ -103,7 +103,7 @@ class MainWindow(QMainWindow):
 
         self._nav_buttons: list[QPushButton] = []
         for label, _ in NAV_ITEMS:
-            button = QPushButton(label)
+            button = QPushButton(label.title())
             button.setObjectName("NavButton")
             button.setCheckable(True)
             button.setEnabled(False)
@@ -113,8 +113,9 @@ class MainWindow(QMainWindow):
 
         nav_row.addStretch(1)
 
-        self.status_label = QLabel("Ready. Search a company or upload a report.")
+        self.status_label = QLabel("")
         self.status_label.setObjectName("StatusLabel")
+        self.status_label.setAlignment(Qt.AlignRight | Qt.AlignVCenter)
         nav_row.addWidget(self.status_label)
 
         toolbar_layout.addLayout(nav_row)
@@ -148,14 +149,14 @@ class MainWindow(QMainWindow):
 
         body.addWidget(self.stack, stretch=1)
 
-        right_panel = QWidget()
+        self.market_panel = right_panel = QWidget()
         right_panel.setObjectName("RightPanel")
-        right_panel.setFixedWidth(250)
+        right_panel.setFixedWidth(224)
         right_layout = QVBoxLayout(right_panel)
-        right_layout.setContentsMargins(12, 12, 12, 12)
+        right_layout.setContentsMargins(20, 24, 20, 24)
         right_layout.setSpacing(10)
 
-        panel_title = QLabel("KEY STATS")
+        panel_title = QLabel("Key metrics")
         panel_title.setObjectName("PanelTitle")
         right_layout.addWidget(panel_title)
 
@@ -163,17 +164,25 @@ class MainWindow(QMainWindow):
         for key in ["Price", "P/E", "P/B", "ROE", "D/E", "Fraud %", "Upside %", "Decision"]:
             label_widget = QLabel(key)
             label_widget.setObjectName("StatLabel")
-            right_layout.addWidget(label_widget)
+            metric_row = QHBoxLayout()
+            metric_row.addWidget(label_widget)
+            metric_row.addStretch()
 
             value_widget = QLabel("--")
             value_widget.setObjectName("StatValue")
-            right_layout.addWidget(value_widget)
+            metric_row.addWidget(value_widget)
+            right_layout.addLayout(metric_row)
             self._stat_labels[key] = value_widget
 
         right_layout.addStretch(1)
         body.addWidget(right_panel)
 
         root.addLayout(body, stretch=1)
+
+        self.workspace_controls = [self.market_panel, self.search_input, self.toolbar_fetch_btn,
+                                   self.toolbar_upload_btn, self.export_btn, *self._nav_buttons]
+        for control in self.workspace_controls:
+            control.hide()
 
         self.ingestion_page.import_started.connect(lambda: self._enable_imports(False))
         self.ingestion_page.import_failed.connect(lambda: self._enable_imports(True))
@@ -253,6 +262,8 @@ class MainWindow(QMainWindow):
         ]:
             page.set_bundle(bundle)
 
+        for control in self.workspace_controls:
+            control.show()
         self._populate_right_panel(bundle)
 
         for button in self._nav_buttons:
@@ -260,7 +271,7 @@ class MainWindow(QMainWindow):
 
         self.export_btn.setEnabled(True)
         self._show_page("SUMMARY")
-        self.status_label.setText(f"Analysis ready: {bundle.company.company.ticker}")
+        self.status_label.setText(f"{bundle.company.company.ticker} · Analysis ready")
 
     def _populate_right_panel(self, bundle) -> None:
         valuation = bundle.valuation
@@ -343,13 +354,14 @@ class MainWindow(QMainWindow):
 
 
 def launch_app() -> int:
-    """Initialize and run the PySide6 application with the TradingView theme."""
+    """Initialize and run the PySide6 application with the light fintech theme."""
     app = QApplication.instance() or QApplication(sys.argv)
     app.setApplicationName("Stock Analysis Tool")
     app.setOrganizationName("FinTool")
-    app.setFont(QFont("Trebuchet MS", 10))
+    app.setStyle("Fusion")
+    app.setFont(QFont("Segoe UI", 10))
 
-    theme_path = Path(__file__).parent / "styles" / "tradingview.qss"
+    theme_path = Path(__file__).parent / "styles" / "fintech.qss"
     if theme_path.exists():
         app.setStyleSheet(theme_path.read_text(encoding="utf-8"))
 

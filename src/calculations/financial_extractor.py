@@ -28,7 +28,6 @@ CONTAINS_RULES: list[tuple[str, tuple[str, ...]]] = [
     ("capex", ("capex", "capital_expenditure")),
     ("shares_outstanding", ("shares_outstanding", "outstanding_share", "number_of_share", "equity_share")),
     ("eps", ("eps", "earnings_per_share")),
-    ("revenue", ("revenue", "net_sales", "sales", "total_income")),
     ("cogs", ("cost_of_goods", "cost_of_revenue", "cost_of_sales", "cogs", "purchase")),
     ("gross_profit", ("gross_profit",)),
     ("operating_expenses", ("operating_expense", "operating_expenses", "expenses", "opex", "selling_general", "sga")),
@@ -41,14 +40,26 @@ CONTAINS_RULES: list[tuple[str, tuple[str, ...]]] = [
 ]
 
 
+# Prefer operating revenue to broader income totals when both are reported.
+REVENUE_LABELS = (
+    "revenue_from_operations", "total_revenue_from_operations", "net_sales",
+    "sales", "revenue", "total_revenue", "operating_revenue", "net_revenue",
+    "sales_revenue", "total_sales", "turnover", "income_from_operations",
+    "total_operating_income", "total_income",
+)
+
+
 def normalize_token(value: str) -> str:
     return re.sub(r"[^a-z0-9]+", "_", str(value or "").strip().lower()).strip("_")
 
 
 def map_line_item(line_item: str) -> Optional[str]:
     token = normalize_token(line_item)
-    if not token:
+    if not token or "%" in line_item or re.search(r"(?:^|_)(?:growth|cagr|yoy|qoq)(?:_|$)", token):
         return None
+
+    if token in REVENUE_LABELS:
+        return "revenue"
 
     for canonical, fragments in CONTAINS_RULES:
         if any(fragment in token for fragment in fragments):
@@ -88,6 +99,7 @@ class FinancialExtractor:
 
     def snapshot(self, fiscal_year: int) -> FinancialSnapshot:
         values: dict[str, float] = {}
+        revenue_rank = len(REVENUE_LABELS)
         lines = sorted(self._company.financials, key=lambda line: (line.statement_type, line.line_item))
 
         for line in lines:
@@ -95,7 +107,14 @@ class FinancialExtractor:
                 continue
 
             canonical = map_line_item(line.line_item)
-            if canonical and canonical not in values:
+            if canonical == "revenue":
+                rank = REVENUE_LABELS.index(normalize_token(line.line_item))
+                if line.statement_type == "pnl" and rank < revenue_rank:
+                    revenue_rank = rank
+                    values["revenue"] = line.value
+            elif canonical in {"operating_profit", "net_profit", "gross_profit", "cogs", "ebit", "ebitda"} and line.statement_type != "pnl":
+                continue
+            elif canonical and canonical not in values:
                 values[canonical] = line.value
 
         self._apply_fallbacks(values)

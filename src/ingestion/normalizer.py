@@ -249,6 +249,7 @@ class DataNormalizer:
 
         return NormalizedCompany(
             company=company,
+            source=extract.source if extract.source in {"file_upload", "screener"} else None,
             financials=financials,
             prices=prices,
             shareholding=shareholding,
@@ -303,6 +304,7 @@ class DataNormalizer:
 
         return NormalizedCompany(
             company=company,
+            source=extract.source if extract.source in {"file_upload", "screener"} else None,
             financials=financials,
             prices=prices,
             shareholding=shareholding,

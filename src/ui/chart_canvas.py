@@ -8,12 +8,12 @@ from matplotlib.patches import Rectangle
 class TradingViewChartCanvas(FigureCanvasQTAgg):
     """TradingView-style dark candlestick chart with volume, RSI and MACD panes."""
 
-    BG = "#131722"
-    GRID = "#2a2e39"
-    TEXT = "#9598a1"
-    UP = "#089981"
-    DOWN = "#f23645"
-    ACCENT = "#2962ff"
+    BG = "#ffffff"
+    GRID = "#dbe5df"
+    TEXT = "#40594d"
+    UP = "#00695a"
+    DOWN = "#ad5059"
+    ACCENT = "#00695a"
 
     def __init__(self, report, ticker: str, parent=None) -> None:
         self.fig = Figure(figsize=(11, 7), dpi=100, facecolor=self.BG)
@@ -84,8 +84,8 @@ class TradingViewChartCanvas(FigureCanvasQTAgg):
             ax_v.bar(index, volumes[index], color=color, width=0.64)
 
         for values, label, color in (
-            (sma_fast, "SMA 20", "#f5a623"),
-            (sma_slow, "SMA 50", "#42a5f5"),
+            (sma_fast, "SMA 20", "#847436"),
+            (sma_slow, "SMA 50", "#46627e"),
         ):
             value_x = [index for index, value in enumerate(values) if value is not None]
             value_y = [value for value in values if value is not None]
@@ -110,7 +110,7 @@ class TradingViewChartCanvas(FigureCanvasQTAgg):
         rsi_x = [i for i, v in enumerate(rsi) if v is not None]
         rsi_y = [v for v in rsi if v is not None]
         if rsi_x:
-            ax_r.plot(rsi_x, rsi_y, color="#b26eea", linewidth=1.1)
+            ax_r.plot(rsi_x, rsi_y, color="#3e7167", linewidth=1.1)
         ax_r.axhline(70, color=self.DOWN, linewidth=0.7, linestyle="--")
         ax_r.axhline(30, color=self.UP, linewidth=0.7, linestyle="--")
         ax_r.set_ylim(0, 100)
@@ -126,7 +126,7 @@ class TradingViewChartCanvas(FigureCanvasQTAgg):
         if macd_x:
             ax_m.plot(macd_x, macd_y, color=self.ACCENT, linewidth=1.1)
         if sig_x:
-            ax_m.plot(sig_x, sig_y, color="#ff9800", linewidth=1.0)
+            ax_m.plot(sig_x, sig_y, color="#846f49", linewidth=1.0)
         if hist_x:
             colors = [self.UP if v >= 0 else self.DOWN for v in hist_y]
             ax_m.bar(hist_x, hist_y, color=colors, width=0.6)

@@ -11,7 +11,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from src.calculations.financial_extractor import FinancialExtractor
+from src.calculations.financial_extractor import FinancialExtractor, map_line_item
 from src.ui.widgets import StatTile, clear_layout, size_table
 
 
@@ -43,13 +43,13 @@ def build_company_narrative(company, bundle) -> str:
         total_equity = snapshot.get("total_equity")
 
         if revenue is not None and net_profit is not None:
-            margin = 100.0 * net_profit / revenue if revenue else 0.0
+            margin = f" (net margin {100 * net_profit / revenue:.1f}%)" if revenue else ""
             sentences.append(
                 f"In FY{years[-1]} revenue stood at {revenue:,.2f} with net profit "
-                f"{net_profit:,.2f} (net margin {margin:.1f}%)."
+                f"{net_profit:,.2f}{margin}."
             )
 
-        if total_assets is not None and total_equity is not None:
+        if total_assets is not None and total_equity:
             sentences.append(
                 f"Total assets of {total_assets:,.2f} against equity of {total_equity:,.2f} "
                 f"imply an equity multiplier of {total_assets / total_equity:.2f}x."
@@ -121,6 +121,9 @@ class SummaryPage(QWidget):
         if years:
             snapshot = extractor.snapshot(years[-1])
 
+            heading = QLabel(f"Financial snapshot · FY{years[-1]}" + (" · ₹ crore" if company.source == "screener" else ""))
+            heading.setObjectName("SectionLabel")
+            self._layout.addWidget(heading)
             tiles = [
                 ("REVENUE", snapshot.get("revenue")),
                 ("NET PROFIT", snapshot.get("net_profit")),
@@ -135,21 +138,18 @@ class SummaryPage(QWidget):
 
             for index, (label, value) in enumerate(tiles):
                 text = "N/A" if value is None else f"{value:,.2f}"
-                grid.addWidget(StatTile(label, text), index // 4, index % 4)
+                grid.addWidget(StatTile(label.title(), text), index // 3, index % 3)
 
+            for column in range(3):
+                grid.setColumnStretch(column, 1)
             self._layout.addLayout(grid)
 
-            statement_rows = []
+            display_years = list(reversed(years))
             for statement_type, statement_label in [
                 ("pnl", "Profit & Loss"),
                 ("balance_sheet", "Balance Sheet"),
                 ("cashflow", "Cash Flow"),
             ]:
-                items = {}
-                for year in years:
-                    year_snapshot = extractor.snapshot(year)
-                    items[year] = year_snapshot
-
                 keys = []
                 for line in company.financials:
                     if line.statement_type == statement_type and line.line_item not in keys:
@@ -158,10 +158,12 @@ class SummaryPage(QWidget):
                 if not keys:
                     continue
 
+                if statement_type == "pnl":
+                    keys.sort(key=lambda label: map_line_item(label) != "revenue")
                 table = QTableWidget()
                 table.setColumnCount(len(years) + 1)
-                table.setHorizontalHeaderLabels(["Line Item"] + [str(year) for year in years])
-                table.setRowCount(min(len(keys), 12))
+                table.setHorizontalHeaderLabels(["Line Item"] + [str(year) for year in display_years])
+                table.setRowCount(len(keys))
                 table.setAlternatingRowColors(True)
 
                 values_by_year = {
@@ -170,11 +172,11 @@ class SummaryPage(QWidget):
                     for year in years
                 }
 
-                for row, key in enumerate(keys[:12]):
+                for row, key in enumerate(keys):
                     item = QTableWidgetItem(key)
                     item.setToolTip(key)
                     table.setItem(row, 0, item)
-                    for col, year in enumerate(years, start=1):
+                    for col, year in enumerate(display_years, start=1):
                         value = values_by_year[year].get(key)
                         table.setItem(row, col, QTableWidgetItem("N/A" if value is None else f"{value:,.2f}"))
 

@@ -474,6 +474,25 @@ class ScreenerScraper(DataSource):
                 )
             )
 
+        # The balance sheet may append an interim column after the last annual accounts.
+        # Preserve the same reporting dates as the annual P&L before reducing dates to years.
+        annual_dates = {
+            column for table in tables if table.name in {"profit_loss", "profit_and_loss"}
+            for column in table.columns if re.fullmatch(r"[A-Za-z]{3} [0-9]{4}", column)
+        }
+        if annual_dates:
+            first_year = min(int(date[-4:]) for date in annual_dates)
+            for table in tables:
+                if table.name != "balance_sheet":
+                    continue
+                keep = [
+                    i for i, column in enumerate(table.columns)
+                    if (not re.fullmatch(r"[A-Za-z]{3} [0-9]{4}", column)
+                        or column in annual_dates or int(column[-4:]) < first_year)
+                ]
+                table.columns = [table.columns[i] for i in keep]
+                table.rows = [[row[i] for i in keep] for row in table.rows]
+
         return RawExtract(
             source=self.source_name,
             source_file=None,

@@ -5,7 +5,7 @@ from typing import Optional
 
 from PySide6.QtCore import QPointF, QRectF, Qt
 from PySide6.QtGui import QColor, QPainter, QPen
-from PySide6.QtWidgets import QLabel, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QAbstractItemView, QLabel, QVBoxLayout, QWidget
 
 
 def clear_layout(layout) -> None:
@@ -19,7 +19,23 @@ def clear_layout(layout) -> None:
 
 
 def size_table(table, visible_rows=8) -> None:
+    table.setShowGrid(False)
+    table.setEditTriggers(QAbstractItemView.NoEditTriggers)
+    table.verticalHeader().setDefaultSectionSize(34)
     table.verticalHeader().hide()
+    for col in range(table.columnCount()):
+        items = [table.item(row, col) for row in range(table.rowCount())]
+        values = [item.text().strip() for item in items if item and item.text() not in ("N/A", "")]
+        numeric = all(
+            value.replace(",", "").rstrip("%").lstrip("+-").replace(".", "", 1).isdigit()
+            for value in values
+        )
+        alignment = Qt.AlignRight if numeric and items else Qt.AlignLeft
+        table.horizontalHeaderItem(col).setTextAlignment(alignment | Qt.AlignVCenter)
+        if alignment == Qt.AlignRight:
+            for item in items:
+                if item:
+                    item.setTextAlignment(Qt.AlignRight | Qt.AlignVCenter)
     height = table.horizontalHeader().sizeHint().height()
     height += table.verticalHeader().defaultSectionSize() * min(visible_rows, table.rowCount())
     table.setMinimumHeight(height + 2 * table.frameWidth() + table.horizontalScrollBar().sizeHint().height())
@@ -30,8 +46,10 @@ class StatTile(QWidget):
 
     def __init__(self, label: str, value: str, positive: bool | None = None, parent=None) -> None:
         super().__init__(parent)
+        self.setObjectName("MetricCard")
+        self.setAttribute(Qt.WA_StyledBackground)
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(8, 6, 8, 6)
+        layout.setContentsMargins(14, 10, 14, 10)
         layout.setSpacing(2)
 
         top = QLabel(label)
@@ -70,7 +88,7 @@ class GaugeWidget(QWidget):
         pen.setWidthF(12)
         pen.setCapStyle(Qt.RoundCap)
 
-        zones = [(0, 40, "#f23645"), (40, 60, "#ff9800"), (60, 100, "#089981")]
+        zones = [(0, 40, "#a43d48"), (40, 60, "#9ba8a1"), (60, 100, "#00695a")]
 
         for low, high, color in zones:
             pen.setColor(QColor(color))
@@ -88,10 +106,10 @@ class GaugeWidget(QWidget):
             tip_x = center_x + radius * math.cos(math.radians(angle))
             tip_y = center_y - radius * math.sin(math.radians(angle))
 
-            painter.setPen(QPen(QColor("#d1d4dc"), 3))
+            painter.setPen(QPen(QColor("#1b3932"), 3))
             painter.drawLine(QPointF(center_x, center_y), QPointF(tip_x, tip_y))
 
-            painter.setPen(QPen(QColor("#d1d4dc")))
+            painter.setPen(QPen(QColor("#1b3932")))
             painter.drawText(QRectF(0, height - 22, width, 20), Qt.AlignCenter, f"{clamped:.0f} / 100")
 
         painter.end()

@@ -36,24 +36,30 @@ class IngestionWidget(QWidget):
         self._selected_slug: str | None = None
         self._selected_name: str | None = None
 
-        layout = QVBoxLayout(self)
-        layout.setContentsMargins(60, 50, 60, 40)
+        outer = QHBoxLayout(self)
+        outer.addStretch()
+        form = QWidget()
+        form.setMaximumWidth(720)
+        outer.addWidget(form, 6)
+        outer.addStretch()
+        layout = QVBoxLayout(form)
+        layout.setContentsMargins(24, 55, 24, 24)
         layout.setSpacing(20)
 
-        title = QLabel("Stock Analysis Tool v2.0")
-        title.setObjectName("TitleLabel")
-        title.setAlignment(Qt.AlignCenter)
+        title = QLabel("Analyze a company")
+        title.setObjectName("WelcomeTitle")
+        title.setAlignment(Qt.AlignLeft)
         layout.addWidget(title)
 
         subtitle = QLabel("Search a company or upload a local report to begin")
         subtitle.setObjectName("SubtitleLabel")
-        subtitle.setAlignment(Qt.AlignCenter)
+        subtitle.setAlignment(Qt.AlignLeft)
         layout.addWidget(subtitle)
 
         search_card = QWidget()
         search_card.setObjectName("SearchCard")
         search_layout = QVBoxLayout(search_card)
-        search_layout.setContentsMargins(14, 14, 14, 14)
+        search_layout.setContentsMargins(24, 22, 24, 22)
         search_layout.setSpacing(10)
 
         self.search_label = QLabel("Company search")
@@ -74,7 +80,7 @@ class IngestionWidget(QWidget):
         self.search_label.setBuddy(self.ticker_input)
         self.ticker_input.returnPressed.connect(self._fetch_online)
 
-        self.fetch_btn = QPushButton("Fetch Online Data")
+        self.fetch_btn = QPushButton("Analyze company")
         self.fetch_btn.setObjectName("FetchButton")
         self.fetch_btn.setMinimumHeight(44)
         self.fetch_btn.setMinimumWidth(170)
@@ -102,10 +108,10 @@ class IngestionWidget(QWidget):
         self._debounce.timeout.connect(self._start_search)
         self.ticker_input.textChanged.connect(self._on_ticker_changed)
 
-        self.upload_btn = QPushButton("Upload Local Report  (PDF / XLSX / XLS / CSV / JSON)")
+        self.upload_btn = QPushButton("Import a financial report")
         self.upload_btn.setObjectName("SecondaryButton")
         self.upload_btn.setMinimumHeight(56)
-        self.upload_btn.setToolTip("Upload a financial report file from your machine")
+        self.upload_btn.setToolTip("Supported files: PDF, Excel, CSV and JSON")
         self.upload_btn.clicked.connect(self._upload_file)
         layout.addWidget(self.upload_btn)
 
