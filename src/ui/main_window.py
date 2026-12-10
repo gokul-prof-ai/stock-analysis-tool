@@ -17,6 +17,7 @@ from PySide6.QtWidgets import (
     QMessageBox,
     QPushButton,
     QStackedWidget,
+    QScrollArea,
     QVBoxLayout,
     QWidget,
 )
@@ -134,14 +135,16 @@ class MainWindow(QMainWindow):
         self.scenario_page = ScenarioPage()
         self.decision_page = DecisionPage()
 
-        self.stack.addWidget(self.ingestion_page)
-        self.stack.addWidget(self.summary_page)
-        self.stack.addWidget(self.chart_page)
-        self.stack.addWidget(self.ratios_page)
-        self.stack.addWidget(self.forensic_page)
-        self.stack.addWidget(self.valuation_page)
-        self.stack.addWidget(self.scenario_page)
-        self.stack.addWidget(self.decision_page)
+        for page in (self.ingestion_page, self.summary_page, self.chart_page, self.ratios_page,
+                     self.forensic_page, self.valuation_page, self.scenario_page, self.decision_page):
+            if page in (self.ingestion_page, self.chart_page):
+                self.stack.addWidget(page)
+            else:
+                scroll = QScrollArea()
+                scroll.setFrameShape(QScrollArea.NoFrame)
+                scroll.setWidgetResizable(True)
+                scroll.setWidget(page)
+                self.stack.addWidget(scroll)
 
         body.addWidget(self.stack, stretch=1)
 

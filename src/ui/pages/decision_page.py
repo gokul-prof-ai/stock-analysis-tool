@@ -10,7 +10,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from src.ui.widgets import GaugeWidget
+from src.ui.widgets import GaugeWidget, clear_layout, size_table
 
 
 class DecisionPage(QWidget):
@@ -28,11 +28,7 @@ class DecisionPage(QWidget):
         self._layout.addStretch(1)
 
     def set_bundle(self, bundle) -> None:
-        while self._layout.count():
-            item = self._layout.takeAt(0)
-            widget = item.widget()
-            if widget is not None:
-                widget.deleteLater()
+        clear_layout(self._layout)
 
         decision = bundle.decision
 
@@ -89,6 +85,7 @@ class DecisionPage(QWidget):
                 points = item.get("points", 0)
                 table.setItem(row, 2, QTableWidgetItem(f"{points:+.0f}"))
 
+            size_table(table)
             self._layout.addWidget(table)
 
         if decision.rationale:

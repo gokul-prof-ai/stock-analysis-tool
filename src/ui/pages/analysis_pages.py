@@ -11,13 +11,20 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from PySide6.QtCore import Qt
+
+from src.ui.widgets import clear_layout, size_table
 from src.ui.chart_canvas import TradingViewChartCanvas
+
+
+def _number(value) -> str:
+    return "N/A" if value is None else f"{value:,.2f}"
 
 
 class ContentPage(QWidget):
     """Base page with title, dynamic tables and bullets."""
 
-    def __init__(self, title: str) -> None:
+    def __init__(self, title: str, *, expand_table: bool = False) -> None:
         super().__init__()
         outer = QVBoxLayout(self)
         outer.setContentsMargins(16, 16, 16, 16)
@@ -30,14 +37,13 @@ class ContentPage(QWidget):
         self._layout = QVBoxLayout()
         self._layout.setSpacing(12)
         outer.addLayout(self._layout)
-        outer.addStretch(1)
+        if expand_table:
+            outer.setStretch(1, 1)
+        else:
+            outer.addStretch(1)
 
     def clear_content(self) -> None:
-        while self._layout.count():
-            item = self._layout.takeAt(0)
-            widget = item.widget()
-            if widget is not None:
-                widget.deleteLater()
+        clear_layout(self._layout)
 
     def add_bullets(self, bullets: list[str]) -> None:
         for bullet in bullets:
@@ -62,12 +68,13 @@ class ContentPage(QWidget):
             for col_index, value in enumerate(row):
                 table.setItem(row_index, col_index, QTableWidgetItem("" if value is None else str(value)))
 
+        size_table(table)
         self._layout.addWidget(table)
 
 
 class RatiosPage(ContentPage):
     def __init__(self) -> None:
-        super().__init__("Financial Ratios")
+        super().__init__("Financial Ratios", expand_table=True)
 
     def set_bundle(self, bundle) -> None:
         self.clear_content()
@@ -97,11 +104,11 @@ class ForensicPage(ContentPage):
 
         report = bundle.forensic
         self.add_bullets([
-            f"Composite fraud probability: {report.fraud_probability if report.fraud_probability is not None else 'N/A'}%",
-            f"Altman Z-Score: {report.altman.z_score if report.altman.z_score is not None else 'N/A'} ({report.altman.zone})",
-            f"Beneish M-Score: {report.beneish.m_score if report.beneish.m_score is not None else 'N/A'}",
+            f"Composite fraud probability: {_number(report.fraud_probability)}%",
+            f"Altman Z-Score: {_number(report.altman.z_score)} ({report.altman.zone})",
+            f"Beneish M-Score: {_number(report.beneish.m_score)}",
             f"Piotroski F-Score: {report.piotroski.score if report.piotroski.score is not None else 'N/A'}/9",
-            f"Benford chi-square: {report.benford.chi_square if report.benford.chi_square is not None else 'N/A'}",
+            f"Benford chi-square: {_number(report.benford.chi_square)}",
         ])
 
         if report.red_flags:
@@ -126,9 +133,9 @@ class ValuationPage(ContentPage):
         report = bundle.valuation
 
         self.add_bullets([
-            f"Current price: {report.price if report.price is not None else 'N/A'}",
-            f"Intrinsic value/share: {report.intrinsic_value if report.intrinsic_value is not None else 'N/A'}",
-            f"Margin of safety: {report.margin_of_safety if report.margin_of_safety is not None else 'N/A'}%",
+            f"Current price: {_number(report.price)}",
+            f"Intrinsic value/share: {_number(report.intrinsic_value)}",
+            f"Margin of safety: {_number(report.margin_of_safety)}%",
             f"Signal: {report.valuation_signal.upper()}",
         ])
 
@@ -178,9 +185,9 @@ class ScenarioPage(ContentPage):
         report = bundle.scenario
 
         self.add_bullets([
-            f"Base target price: {report.base_target_price if report.base_target_price is not None else 'N/A'}",
-            f"Target range: {report.target_price_lower if report.target_price_lower is not None else 'N/A'} "
-            f"to {report.target_price_upper if report.target_price_upper is not None else 'N/A'}",
+            f"Base target price: {_number(report.base_target_price)}",
+            f"Target range: {_number(report.target_price_lower)} "
+            f"to {_number(report.target_price_upper)}",
             f"Macro overlay adjustment: {report.macro.adjustment:.2%}",
         ])
 
@@ -245,7 +252,7 @@ class ChartPage(QWidget):
 
         self._canvas: TradingViewChartCanvas | None = None
         self._report = None
-        layout.addStretch(1)
+        layout.setAlignment(self._placeholder, Qt.AlignTop)
 
     def _select_range(self, label: str) -> None:
         for button, (text, rows) in zip(self._range_buttons, self.RANGES):
@@ -267,4 +274,4 @@ class ChartPage(QWidget):
         self._placeholder.setVisible(False)
         self._report = bundle.technical
         self._canvas = TradingViewChartCanvas(bundle.technical, bundle.company.company.ticker)
-        self.layout().addWidget(self._canvas)
+        self.layout().addWidget(self._canvas, 1)

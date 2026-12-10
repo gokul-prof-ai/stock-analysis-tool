@@ -102,11 +102,10 @@ class TradingViewChartCanvas(FigureCanvasQTAgg):
             lower = [bollinger_lower[index] for index in band_x]
             ax_c.fill_between(band_x, lower, upper, color=self.ACCENT, alpha=0.08, label="Bollinger")
 
-        if len(closes) > 1:
+        if ax_c.get_legend_handles_labels()[0]:
             ax_c.legend(loc="upper left", fontsize=7, frameon=False, labelcolor=self.TEXT)
 
-        ax_c.text(0.01, 0.95, f"{self.ticker} · candles · vol · RSI · MACD",
-                  transform=ax_c.transAxes, color=self.TEXT, fontsize=9, alpha=0.85)
+        ax_c.set_title(self.ticker, loc="left", color=self.TEXT, fontsize=10)
 
         rsi_x = [i for i, v in enumerate(rsi) if v is not None]
         rsi_y = [v for v in rsi if v is not None]

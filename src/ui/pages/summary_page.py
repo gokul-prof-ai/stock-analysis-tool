@@ -12,7 +12,7 @@ from PySide6.QtWidgets import (
 )
 
 from src.calculations.financial_extractor import FinancialExtractor
-from src.ui.widgets import StatTile
+from src.ui.widgets import StatTile, clear_layout, size_table
 
 
 def build_company_narrative(company, bundle) -> str:
@@ -88,11 +88,7 @@ class SummaryPage(QWidget):
         self._layout.addStretch(1)
 
     def set_bundle(self, bundle) -> None:
-        while self._layout.count():
-            item = self._layout.takeAt(0)
-            widget = item.widget()
-            if widget is not None:
-                widget.deleteLater()
+        clear_layout(self._layout)
 
         company = bundle.company
         profile = company.company
@@ -100,11 +96,15 @@ class SummaryPage(QWidget):
         header = QHBoxLayout()
         title = QLabel(profile.name)
         title.setObjectName("TitleLabel")
+        title.setWordWrap(True)
         header.addWidget(title)
 
-        for chip_text in [profile.ticker, profile.sector or "no-sector", profile.industry or "no-industry"]:
+        for chip_text in [profile.ticker, profile.sector, profile.industry]:
+            if not chip_text:
+                continue
             chip = QLabel(chip_text)
             chip.setObjectName("ChipLabel")
+            chip.setWordWrap(True)
             header.addWidget(chip)
 
         header.addStretch(1)
@@ -161,7 +161,6 @@ class SummaryPage(QWidget):
                 table = QTableWidget()
                 table.setColumnCount(len(years) + 1)
                 table.setHorizontalHeaderLabels(["Line Item"] + [str(year) for year in years])
-                table.horizontalHeader().setSectionResizeMode(QHeaderView.Stretch)
                 table.setRowCount(min(len(keys), 12))
                 table.setAlternatingRowColors(True)
 
@@ -172,14 +171,21 @@ class SummaryPage(QWidget):
                 }
 
                 for row, key in enumerate(keys[:12]):
-                    table.setItem(row, 0, QTableWidgetItem(key))
+                    item = QTableWidgetItem(key)
+                    item.setToolTip(key)
+                    table.setItem(row, 0, item)
                     for col, year in enumerate(years, start=1):
                         value = values_by_year[year].get(key)
                         table.setItem(row, col, QTableWidgetItem("N/A" if value is None else f"{value:,.2f}"))
 
+                table.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeToContents)
+                table.horizontalHeader().setMinimumSectionSize(108)
+                table.horizontalHeader().setSectionResizeMode(0, QHeaderView.Interactive)
+                table.setColumnWidth(0, 210)
                 label = QLabel(statement_label)
                 label.setObjectName("SectionLabel")
                 self._layout.addWidget(label)
+                size_table(table)
                 self._layout.addWidget(table)
 
         if company.shareholding:
@@ -199,6 +205,7 @@ class SummaryPage(QWidget):
                 for col, value in enumerate([item.promoter_pct, item.fii_pct, item.dii_pct, item.public_pct], start=1):
                     table.setItem(row, col, QTableWidgetItem("N/A" if value is None else f"{value:.2f}"))
 
+            size_table(table)
             self._layout.addWidget(table)
 
         if bundle.assumptions:

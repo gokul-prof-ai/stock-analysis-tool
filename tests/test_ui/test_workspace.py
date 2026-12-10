@@ -1,6 +1,8 @@
 from pathlib import Path
 
-from PySide6.QtWidgets import QApplication, QMessageBox
+from PySide6.QtCore import QCoreApplication, QEvent
+from PySide6.QtWidgets import QApplication, QMessageBox, QScrollArea, QTableWidget
+from src.ui.widgets import StatTile
 
 from main import run_cli
 from src.ui.analysis_bundle import AnalysisWorker
@@ -21,6 +23,19 @@ def test_import_analyze_and_export(tmp_path, monkeypatch):
     worker.done.connect(bundles.append)
     worker.run()
     window._on_bundle(bundles[0])
+    window.resize(1160, 720)
+    window.show()
+    window._on_bundle(bundles[0])
+    QCoreApplication.sendPostedEvents(None, QEvent.DeferredDelete)
+    app.processEvents()
+    assert len(window.summary_page.findChildren(StatTile)) == 6
+    summary = window.stack.currentWidget()
+    assert isinstance(summary, QScrollArea)
+    summary.setMaximumHeight(240)
+    app.processEvents()
+    assert summary.verticalScrollBar().maximum() > 0
+    table = window.summary_page.findChild(QTableWidget)
+    assert table.viewport().height() >= table.rowHeight(0)
     assert window.export_btn.isEnabled()
     assert "FULL" in window.status_label.text()
 

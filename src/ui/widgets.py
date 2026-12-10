@@ -8,6 +8,23 @@ from PySide6.QtGui import QColor, QPainter, QPen
 from PySide6.QtWidgets import QLabel, QVBoxLayout, QWidget
 
 
+def clear_layout(layout) -> None:
+    while layout.count():
+        item = layout.takeAt(0)
+        if item.layout() is not None:
+            clear_layout(item.layout())
+        elif item.widget() is not None:
+            item.widget().hide()
+            item.widget().deleteLater()
+
+
+def size_table(table, visible_rows=8) -> None:
+    table.verticalHeader().hide()
+    height = table.horizontalHeader().sizeHint().height()
+    height += table.verticalHeader().defaultSectionSize() * min(visible_rows, table.rowCount())
+    table.setMinimumHeight(height + 2 * table.frameWidth() + table.horizontalScrollBar().sizeHint().height())
+
+
 class StatTile(QWidget):
     """Small KPI tile: label above value."""
 
@@ -46,7 +63,7 @@ class GaugeWidget(QWidget):
 
         width = self.width()
         height = self.height()
-        side = min(width, (height - 24) * 2)
+        side = min(width - 14, (height - 32) * 2)
         rect = QRectF((width - side) / 2, height - 24 - side / 2, side, side)
 
         pen = QPen()

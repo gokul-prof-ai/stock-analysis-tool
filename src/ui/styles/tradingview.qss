@@ -86,3 +86,7 @@ QProgressBar::chunk { background-color: #5fa2ff; border-radius: 4px; }
 QScrollArea { border: none; }
 QMessageBox { background-color: #1a2231; }
 QToolTip { background-color: #1b263b; color: #edf3ff; border: 1px solid #2a3246; }
+
+QPushButton#PrimaryButton:disabled, QPushButton#FetchButton:disabled {
+    background: #171e2c; color: #78859a;
+}
